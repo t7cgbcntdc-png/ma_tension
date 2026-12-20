@@ -1,6 +1,6 @@
 // Permet d'ouvrir l'application sans connexion internet.
 // Changer le numéro de version après chaque modification des fichiers.
-const CACHE = 'ma-tension-v4';
+const CACHE = 'ma-tension-v5';
 const FILES = ['./', './index.html', './xlsx.js', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

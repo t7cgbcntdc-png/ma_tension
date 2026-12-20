@@ -127,28 +127,34 @@
 
   const colIndex = ref => { const m = /^([A-Z]+)/.exec(ref || ''); let n = 0; if (!m) return -1; for (const ch of m[1]) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
 
-  // Renvoie les lignes de la première feuille : tableau de tableaux (nombres ou textes)
-  async function readXlsx(buf) {
+  // Renvoie toutes les feuilles : [{name, rows}] ; rows = tableau de tableaux (nombres ou textes)
+  async function readXlsxSheets(buf) {
     const files = await unzip(buf, n => /^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/[^/]+\.xml)$/.test(n));
     const dec = new TextDecoder(), parse = s => new DOMParser().parseFromString(s, 'application/xml');
     const txt = n => files[n] ? dec.decode(files[n]) : null;
     const byTag = (node, tag) => Array.from(node.getElementsByTagNameNS('*', tag));
 
-    let sheetPath = null;
+    const sheets = [];
     const wb = txt('xl/workbook.xml'), rels = txt('xl/_rels/workbook.xml.rels');
     if (wb && rels) {
-      const first = byTag(parse(wb), 'sheet')[0];
-      const rid = first && (first.getAttribute('r:id') || first.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'));
-      const rel = byTag(parse(rels), 'Relationship').find(r => r.getAttribute('Id') === rid);
-      if (rel) { const t = rel.getAttribute('Target'); sheetPath = t.startsWith('/') ? t.slice(1) : 'xl/' + t.replace(/^\.\//, ''); }
+      const relList = byTag(parse(rels), 'Relationship');
+      for (const sh of byTag(parse(wb), 'sheet')) {
+        const rid = sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+        const rel = relList.find(r => r.getAttribute('Id') === rid);
+        if (!rel) continue;
+        const t = rel.getAttribute('Target');
+        const path = t.startsWith('/') ? t.slice(1) : 'xl/' + t.replace(/^\.\//, '');
+        if (files[path]) sheets.push({ name: sh.getAttribute('name') || '', path });
+      }
     }
-    if (!sheetPath || !files[sheetPath]) sheetPath = Object.keys(files).filter(n => n.startsWith('xl/worksheets/')).sort()[0];
-    if (!sheetPath) throw new Error('sheet');
+    if (!sheets.length) for (const n of Object.keys(files).filter(n => n.startsWith('xl/worksheets/')).sort()) sheets.push({ name: n.split('/').pop().replace('.xml', ''), path: n });
+    if (!sheets.length) throw new Error('sheet');
 
     const shared = [];
     const sst = txt('xl/sharedStrings.xml');
     if (sst) for (const si of byTag(parse(sst), 'si')) shared.push(byTag(si, 't').map(t => t.textContent).join(''));
 
+    const readRows = sheetPath => {
     const rows = [];
     for (const row of byTag(parse(txt(sheetPath)), 'row')) {
       const r = [];
@@ -168,6 +174,8 @@
       rows.push(r);
     }
     return rows;
+    };
+    return sheets.map(sh => ({ name: sh.name, rows: readRows(sh.path) }));
   }
 
   // Lecture d'un CSV (séparateur ; , ou tabulation)
@@ -189,6 +197,6 @@
   }
 
   global.buildXlsx = buildXlsx;
-  global.readXlsx = readXlsx;
+  global.readXlsxSheets = readXlsxSheets;
   global.readCsv = readCsv;
 })(typeof window !== 'undefined' ? window : globalThis);

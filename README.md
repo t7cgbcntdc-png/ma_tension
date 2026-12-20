@@ -9,7 +9,8 @@ Carnet personnel de tension artérielle, utilisable sur iPhone comme une applica
 - Export Excel (.xlsx), sauvegarde et restauration.
 - Import de mesures déjà notées dans un fichier Excel (.xlsx) ou CSV,
   avec un aperçu avant l'ajout (les doublons sont ignorés).
-  Colonnes reconnues : Date, Heure, Systolique, Diastolique, Tension (= pouls).
+  Colonnes reconnues : Date, Heure, Systolique, Diastolique, Pouls (ou Pulse/min, Tension), Commentaires.
+  Si le classeur a plusieurs onglets, celui nommé « données » est lu en priorité.
 - Fonctionne sans connexion une fois ouverte une première fois.
 
 ## Mettre en ligne avec GitHub Pages
@@ -30,7 +31,7 @@ Carnet personnel de tension artérielle, utilisable sur iPhone comme une applica
 
 - Supprimer l'icône peut effacer les mesures : utilisez régulièrement **Sauvegarder mes données**
   et enregistrez le fichier dans *Fichiers → iCloud Drive*.
-- Après une modification des fichiers, augmentez le numéro de `ma-tension-v4` dans `sw.js` (v3, v4…)
+- Après une modification des fichiers, augmentez le numéro de `ma-tension-v5` dans `sw.js` (v3, v4…)
   pour que le téléphone récupère la nouvelle version.
 
 ## Fichiers
